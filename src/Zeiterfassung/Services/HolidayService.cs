@@ -1,3 +1,4 @@
+using System.IO;
 using Microsoft.EntityFrameworkCore;
 using Zeiterfassung.Data;
 using Zeiterfassung.Integration;
@@ -11,6 +12,13 @@ public sealed class HolidayService(
     HolidayApiClient apiClient,
     TimeProvider time)
 {
+    /// <summary>In jedem Bundesland gelten mindestens die neun bundesweiten Feiertage.</summary>
+    public const int MinimumHolidaysPerYear = 9;
+
+    /// <summary>Bundesweite Feiertage mit festem Datum, die in jeder vollständigen Liste stehen müssen.</summary>
+    private static readonly (int Month, int Day)[] FixedNationwideHolidays =
+        [(1, 1), (5, 1), (10, 3), (12, 25), (12, 26)];
+
     public IReadOnlyList<Holiday> GetHolidays(int year, string state)
     {
         using var db = factory.CreateDbContext();
@@ -20,7 +28,11 @@ public sealed class HolidayService(
             .ToList();
     }
 
-    /// <summary>Ruft die Feiertage ab und ersetzt den lokalen Stand für Jahr und Bundesland.</summary>
+    /// <summary>
+    /// Ruft die Feiertage ab und ersetzt den lokalen Stand für Jahr und Bundesland.
+    /// Ist die Antwort unlesbar oder unvollständig, bleibt der gespeicherte Stand unverändert.
+    /// </summary>
+    /// <exception cref="InvalidDataException">Die Antwort ist unlesbar oder unvollständig.</exception>
     public async Task<int> RefreshAsync(int year, string state, CancellationToken cancellationToken = default)
     {
         var json = await apiClient.GetPublicHolidaysJsonAsync(year, cancellationToken);
@@ -29,6 +41,8 @@ public sealed class HolidayService(
             .Where(h => h.Date.Year == year)
             .ToList();
 
+        EnsureComplete(holidays, year);
+
         using var db = factory.CreateDbContext();
         var existing = db.Holidays.Where(h => h.State == state && h.Date.Year == year).ToList();
         db.Holidays.RemoveRange(existing);
@@ -36,5 +50,17 @@ public sealed class HolidayService(
         db.SaveChanges();
 
         return holidays.Count;
+    }
+
+    private static void EnsureComplete(IReadOnlyCollection<Holiday> holidays, int year)
+    {
+        var dates = holidays.Select(h => h.Date).ToHashSet();
+        var missesFixedHoliday = FixedNationwideHolidays
+            .Any(d => !dates.Contains(new DateOnly(year, d.Month, d.Day)));
+
+        if (dates.Count < MinimumHolidaysPerYear || missesFixedHoliday)
+        {
+            throw new InvalidDataException("Die Feiertagsliste ist unvollständig.");
+        }
     }
 }

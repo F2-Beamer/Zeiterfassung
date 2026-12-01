@@ -47,4 +47,23 @@ public class StoragePathResolverTests
 
         checkedDirectories.Should().ContainSingle().Which.Should().Be(ExeDirectory);
     }
+
+    [Fact]
+    public void Datenordner_wird_nur_einmal_ermittelt_und_bleibt_gleich()
+    {
+        var calls = 0;
+        var resolver = new StoragePathResolver(ExeDirectory, AppDataDirectory, _ =>
+        {
+            calls++;
+            return calls == 1; // erst beschreibbar, danach gesperrt
+        });
+
+        var first = resolver.DataDirectory;
+        var second = resolver.DataDirectory;
+        var database = resolver.DatabasePath;
+
+        calls.Should().Be(1);
+        second.Should().Be(first);
+        database.Should().Be(Path.Combine(first, "zeiterfassung.db"));
+    }
 }

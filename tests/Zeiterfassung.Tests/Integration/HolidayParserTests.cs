@@ -1,3 +1,4 @@
+using System.IO;
 using FluentAssertions;
 using Zeiterfassung.Integration;
 
@@ -30,5 +31,21 @@ public class HolidayParserTests
 
         holidays.Select(h => h.Name).Should().BeEquivalentTo(
             ["Neujahr", "Tag der Deutschen Einheit"]);
+    }
+
+    [Theory]
+    [InlineData("kein json")]
+    [InlineData("""{ "date": "2026-01-01" }""")]
+    [InlineData("""[{ "localName": "Neujahr" }]""")]
+    [InlineData("""[{ "date": "01.01.2026" }]""")]
+    [InlineData("""[{ "date": 20260101 }]""")]
+    [InlineData("""[{ "date": null }]""")]
+    [InlineData("""[42]""")]
+    public void Unerwartetes_Format_meldet_einen_verstaendlichen_Fehler(string json)
+    {
+        var act = () => HolidayParser.Parse(json, "DE-BY", DateTime.UtcNow);
+
+        act.Should().Throw<InvalidDataException>()
+            .WithMessage("*unerwartetes Format*");
     }
 }

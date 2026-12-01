@@ -1,5 +1,15 @@
 # Release Notes
 
+## Version 1.1.3
+
+### Behoben
+- **Feiertage bleiben erhalten:** Liefert der Feiertagsdienst eine leere oder unvollständige Liste, wurden die gespeicherten Feiertage des Jahres bisher trotzdem gelöscht. Jetzt wird der gespeicherte Stand nur ersetzt, wenn die neue Liste mindestens die neun bundesweiten Feiertage enthält (darunter Neujahr, 1. Mai, 3. Oktober und beide Weihnachtstage).
+- **Verständliche Meldung beim Feiertagsabruf:** Ist die Antwort unlesbar (zum Beispiel eine Wartungsseite statt der Feiertagsliste), zeigen die Einstellungen jetzt „Die Feiertage konnten nicht gelesen werden oder sind unvollständig. Der gespeicherte Stand bleibt erhalten.“ statt eines allgemeinen Fehlers.
+- **Fester Datenordner:** Der Ordner für Datenbank, Sicherungen und Logs wird nur noch einmal beim Start ermittelt. Ändern sich die Schreibrechte während die App läuft, landen die Dateien nicht mehr in verschiedenen Ordnern.
+
+### Technik
+- Tests: 81 bestanden (13 neu für Feiertagsprüfung, Fehlerformat und Datenordner).
+
 ## Version 1.1.2
 
 ### Behoben

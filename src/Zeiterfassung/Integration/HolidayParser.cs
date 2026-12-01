@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.IO;
 using System.Text.Json;
 using Zeiterfassung.Models;
 
@@ -9,9 +11,25 @@ namespace Zeiterfassung.Integration;
 /// </summary>
 public static class HolidayParser
 {
+    private const string FormatError = "Die Feiertagsliste hat ein unerwartetes Format.";
+
+    /// <exception cref="InvalidDataException">Die Antwort entspricht nicht dem erwarteten Format.</exception>
     public static IReadOnlyList<Holiday> Parse(string json, string state, DateTime fetchedAt)
     {
-        using var document = JsonDocument.Parse(json);
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            return ParseDocument(document, state, fetchedAt);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException
+                                       or KeyNotFoundException or FormatException)
+        {
+            throw new InvalidDataException(FormatError, ex);
+        }
+    }
+
+    private static List<Holiday> ParseDocument(JsonDocument document, string state, DateTime fetchedAt)
+    {
         var result = new List<Holiday>();
 
         foreach (var item in document.RootElement.EnumerateArray())
@@ -26,7 +44,8 @@ public static class HolidayParser
                 continue;
             }
 
-            var date = DateOnly.ParseExact(item.GetProperty("date").GetString()!, "yyyy-MM-dd");
+            var rawDate = item.GetProperty("date").GetString() ?? throw new FormatException("Datum fehlt.");
+            var date = DateOnly.ParseExact(rawDate, "yyyy-MM-dd", CultureInfo.InvariantCulture);
             var name = item.TryGetProperty("localName", out var localName) ? localName.GetString() : null;
 
             result.Add(new Holiday
