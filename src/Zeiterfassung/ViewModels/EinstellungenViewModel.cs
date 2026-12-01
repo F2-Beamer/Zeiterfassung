@@ -424,6 +424,11 @@ public partial class EinstellungenViewModel(
         {
             HolidayStatusText = "Abruf fehlgeschlagen. Der gespeicherte Stand bleibt erhalten.";
         }
+        catch (InvalidDataException)
+        {
+            HolidayStatusText = "Die Feiertage konnten nicht gelesen werden oder sind unvollständig. " +
+                                "Der gespeicherte Stand bleibt erhalten.";
+        }
 
         LoadHolidays();
     }

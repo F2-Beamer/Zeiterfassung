@@ -8,7 +8,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>Zeiterfassung</AssemblyName>
     <ApplicationIcon>Resources\app.ico</ApplicationIcon>
-    <Version>1.1.2</Version>
+    <Version>1.1.3</Version>
     <!-- Portable Single-File-EXE, siehe plan.md Abschnitt 5 -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>

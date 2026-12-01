@@ -11,30 +11,20 @@ public sealed class StoragePathResolver
     public const string DatabaseFileName = "zeiterfassung.db";
     public const string FolderName = "Zeiterfassung";
 
-    private readonly string _exeDirectory;
-    private readonly string _appDataDirectory;
-    private readonly Func<string, bool> _isWritable;
+    private readonly Lazy<string> _dataDirectory;
 
     public StoragePathResolver(string exeDirectory, string appDataDirectory, Func<string, bool> isWritable)
     {
-        _exeDirectory = exeDirectory;
-        _appDataDirectory = appDataDirectory;
-        _isWritable = isWritable;
+        _dataDirectory = new Lazy<string>(() => isWritable(exeDirectory)
+            ? exeDirectory
+            : Path.Combine(appDataDirectory, FolderName));
     }
 
-    /// <summary>Liefert den Ordner für Datenbank und Logs.</summary>
-    public string DataDirectory
-    {
-        get
-        {
-            if (_isWritable(_exeDirectory))
-            {
-                return _exeDirectory;
-            }
-
-            return Path.Combine(_appDataDirectory, FolderName);
-        }
-    }
+    /// <summary>
+    /// Liefert den Ordner für Datenbank, Sicherungen und Logs. Er wird beim ersten Zugriff
+    /// ermittelt und bleibt danach für die ganze Laufzeit gleich.
+    /// </summary>
+    public string DataDirectory => _dataDirectory.Value;
 
     public string DatabasePath => Path.Combine(DataDirectory, DatabaseFileName);
 
